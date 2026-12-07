@@ -1,1 +1,21 @@
-{"crons":[{"path":"/api/cron/advance","schedule":"0 12 * * *"}],"framework":null,"functions":{"api/index.js":{"maxDuration":60}},"rewrites":[{"destination":"/api/index","source":"/(.*)"}]}
+{
+  "crons": [
+    {
+      "path": "/api/cron/advance",
+      "schedule": "0 12 * * *"
+    }
+  ],
+  "framework": null,
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 60,
+      "includeFiles": "node_modules/ffmpeg-static/**"
+    }
+  },
+  "rewrites": [
+    {
+      "destination": "/api/index",
+      "source": "/(.*)"
+    }
+  ]
+}
