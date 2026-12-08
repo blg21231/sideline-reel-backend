@@ -1,15 +1,1 @@
-{
-  "framework": null,
-  "functions": {
-    "api/index.js": {
-      "maxDuration": 60,
-      "includeFiles": "node_modules/ffmpeg-static/**"
-    }
-  },
-  "rewrites": [
-    {
-      "destination": "/api/index",
-      "source": "/(.*)"
-    }
-  ]
-}
+{"$schema":"https://openapi.vercel.sh/vercel.json","framework":null,"redirects":[{"destination":"https://sideline-backend-y7rlydmpfa-uc.a.run.app/","permanent":false,"source":"/"},{"destination":"https://sideline-backend-y7rlydmpfa-uc.a.run.app/:path*","permanent":false,"source":"/:path*"}]}
