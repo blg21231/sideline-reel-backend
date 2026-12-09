@@ -5,21 +5,22 @@ game video into highlight reels automatically: a coach uploads a game, the
 AI finds the scoring plays, and the system cuts a game reel plus a reel for
 every player, which the coach shares with families by email.
 
-This repository contains the REST + MCP API **and** the source of the
-background processing worker (`processor-service/`, deployed separately as
-a Google Cloud Run Job). The web frontend is a separate repository
-(`sideline-reel`).
+This repository contains the REST + MCP API. The background processing
+worker lives in its own repository (`sideline-reel-processor`, deployed
+as a Google Cloud Run Job); a snapshot of it is included here under
+`processor-service/` for completeness — see the note in *Project
+structure*. The web frontend is a separate repository (`sideline-reel`).
 
-- **Live API:** https://sideline-reel-backend.vercel.app
-- **Live app:** https://sideline-reel-one.vercel.app
+- **Live API:** https://sideline-backend-y7rlydmpfa-uc.a.run.app
+- **Live app:** https://sideline-frontend-y7rlydmpfa-uc.a.run.app
 
 ## Architecture
 
 | Component | What it is | Where it runs |
 |---|---|---|
-| Frontend | Next.js 15 app (separate repo) | Vercel |
-| This API | Node.js (≥20) + Fastify 5, ESM | Vercel (`api/index.js`) or `node server.js` |
-| Processing worker | `processor-service/` — batch runner around the pipeline | Google Cloud Run Jobs, fired every minute by Cloud Scheduler |
+| Frontend | Next.js 15 app (separate repo) | Google Cloud Run |
+| This API | Node.js (≥20) + Fastify 5, ESM | Google Cloud Run (`node server.js`; `api/index.js` is a legacy Vercel entry point, retained but not the production path) |
+| Processing worker | Batch runner around the pipeline — **canonical source is the separate `sideline-reel-processor` repo** | Google Cloud Run Jobs, started event-driven when a job is created (Supabase trigger → `processor-trigger` service); Cloud Scheduler runs only a 15-minute safety sweep |
 | Data & files | Supabase Postgres (schema `sideline`) + private Storage bucket `game-videos` | Supabase |
 | AI | OpenRouter — Gemini 3.1 Flash Lite (triage) + Gemini 3.5 Flash (strict judge) | API |
 | Payments | Stripe Payment Link + webhook | Stripe |
@@ -29,7 +30,7 @@ a Google Cloud Run Job). The web frontend is a separate repository
 Coach ─► Frontend ─► API ─► creates job row in Supabase
                         ▲            │
                         │            ▼
-              reels/playback    Worker (Cloud Run, every minute)
+              reels/playback    Worker (Cloud Run Jobs, event-driven)
               (signed URLs)     claims the job → splice → triage →
                                 double-verified judging → render reels
 ```
@@ -122,10 +123,11 @@ lib/store.js        Store for the service layer
 lib/mcp.js          MCP server (Streamable HTTP)
 lib/seed.js         Demo seed data
 scripts/mcp-client.js   MCP verification client
-processor-service/  The Cloud Run worker: worker.js + the pipeline it runs,
-                    its Dockerfile, DEPLOY.md runbook, and a smoke test.
-                    Its source of truth is maintained alongside this repo
-                    and mirrored here so the submitted source is complete.
+processor-service/  SNAPSHOT of the Cloud Run worker, included so this
+                    repo's submitted source is self-contained. The
+                    CANONICAL source is the standalone repository
+                    `sideline-reel-processor` — edit and deploy the
+                    worker from there; this copy may lag it.
 ```
 
 ## Local setup
@@ -138,8 +140,9 @@ npm start                    # http://127.0.0.1:8787
 
 ## Environment variables
 
-Names only — real values live in the Vercel project settings, GCP Secret
-Manager (worker), and local `.env.local` (git-ignored). See `.env.example`.
+Names only — real values live in the Cloud Run service configuration,
+GCP Secret Manager (worker), and local `.env.local` (git-ignored).
+See `.env.example`.
 
 | Variable | Purpose |
 |---|---|
@@ -176,5 +179,7 @@ see `processor-service/.env.example` and `processor-service/DEPLOY.md`.
 
 ## Deployment
 
-- **API:** `~/.npm-global/bin/vercel deploy --prod --scope bruceligao-1227s-projects` from this directory.
-- **Worker:** Cloud Build + Cloud Run Job update — full runbook in `processor-service/DEPLOY.md`.
+- **API:** built from this repo's `Dockerfile` by Cloud Build and rolled
+  out to the `sideline-backend` Cloud Run service (us-central1).
+- **Worker:** Cloud Build + Cloud Run Job update from the canonical
+  `sideline-reel-processor` repository — full runbook in its `DEPLOY.md`.
